@@ -11,7 +11,7 @@ interface Column<T> {
   render?: (row: T) => React.ReactNode;
 }
 
-interface Props<T extends Record<string, unknown>> {
+interface Props<T> {
   title: string;
   subtitle: string;
   data: T[] | undefined;
@@ -22,7 +22,7 @@ interface Props<T extends Record<string, unknown>> {
   entityLabel: string;
 }
 
-export function CrudView<T extends Record<string, unknown>>({
+export function CrudView<T>({
   title, subtitle, data, isLoading, idKey, columns, formFields, entityLabel,
 }: Props<T>) {
   const { isAdmin } = useAuth();

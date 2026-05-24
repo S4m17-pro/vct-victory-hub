@@ -117,7 +117,7 @@ const mockWeaponsByPlayer: Record<string, WeaponStat[]> = Object.fromEntries(
   ]),
 );
 
-const mockAgents: AgentPick[] = [
+const mockAgents: AgentPick[] = ([
   { agent: "Jett", role: "Duelista", pickRate: 78 },
   { agent: "Raze", role: "Duelista", pickRate: 54 },
   { agent: "Omen", role: "Controlador", pickRate: 66 },
@@ -126,7 +126,7 @@ const mockAgents: AgentPick[] = [
   { agent: "Skye", role: "Iniciador", pickRate: 58 },
   { agent: "Killjoy", role: "Centinela", pickRate: 44 },
   { agent: "Cypher", role: "Centinela", pickRate: 39 },
-].sort((a, b) => b.pickRate - a.pickRate);
+] as AgentPick[]).sort((a, b) => b.pickRate - a.pickRate);
 
 // ---------- helpers ----------
 async function get<T>(path: string, mockValue: T): Promise<T> {
