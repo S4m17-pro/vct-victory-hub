@@ -1,11 +1,25 @@
 /**
- * VCT API client — wraps FastAPI endpoints.
- * Swap MOCK to false once the backend is reachable.
+ * VCT API client — centraliza la comunicación con FastAPI.
+ * Endpoints reales documentados; con MOCK=true se devuelven datos locales
+ * para desarrollar sin backend. Cambia MOCK a false al conectar la API.
  */
-export const API_BASE_URL = "http://localhost:8000";
-const MOCK = true;
+import { toast } from "sonner";
 
-// ---------- Types ----------
+export const API_BASE_URL =
+  (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_API_BASE_URL) ||
+  "http://localhost:8000";
+
+export const MOCK = true;
+
+// ---------- Tipos ----------
+export type Role = "Admin" | "Auditor";
+
+export interface LoginResponse {
+  username: string;
+  privilegios: Role;
+  token?: string;
+}
+
 export interface LeaderboardRow {
   id_player: string;
   player: string;
@@ -80,25 +94,30 @@ const mockTournaments: Tournament[] = [
   { id_torneo: "T03", nombre: "Pacific League", anio: 2024, region: "Pacific" },
 ];
 
-const mockLeaderboard: LeaderboardRow[] = mockPlayers.map((p, i) => {
-  const kills = 280 - i * 18 + (i % 2 ? 12 : 0);
-  const deaths = 190 + i * 8;
-  return {
-    id_player: p.id_player,
-    player: p.nickname,
-    team: mockTeams.find((t) => t.id_equipo === p.id_equipo)?.nombre ?? "—",
-    kills,
-    deaths,
-    kdr: Math.round((kills / deaths) * 100) / 100,
-  };
-}).sort((a, b) => b.kdr - a.kdr);
+const mockLeaderboard: LeaderboardRow[] = mockPlayers
+  .map((p, i) => {
+    const kills = 280 - i * 18 + (i % 2 ? 12 : 0);
+    const deaths = 190 + i * 8;
+    return {
+      id_player: p.id_player,
+      player: p.nickname,
+      team: mockTeams.find((t) => t.id_equipo === p.id_equipo)?.nombre ?? "—",
+      kills,
+      deaths,
+      kdr: Math.round((kills / deaths) * 100) / 100,
+    };
+  })
+  .sort((a, b) => b.kdr - a.kdr);
 
 const mockMapStatsByTeam: Record<string, MapStat[]> = Object.fromEntries(
   mockTeams.map((t, ti) => [
     t.id_equipo,
     ["Ascent", "Bind", "Sunset", "Abyss", "Haven", "Lotus"].map((map, i) => {
       const played = 12 + ((ti + i) % 6);
-      const wins = Math.max(0, Math.min(played, Math.round(played * (0.35 + ((ti * 7 + i * 13) % 50) / 100))));
+      const wins = Math.max(
+        0,
+        Math.min(played, Math.round(played * (0.35 + ((ti * 7 + i * 13) % 50) / 100))),
+      );
       return { map, played, wins, winrate: Math.round((wins / played) * 100) };
     }),
   ]),
@@ -117,40 +136,169 @@ const mockWeaponsByPlayer: Record<string, WeaponStat[]> = Object.fromEntries(
   ]),
 );
 
-const mockAgents: AgentPick[] = ([
-  { agent: "Jett", role: "Duelista", pickRate: 78 },
-  { agent: "Raze", role: "Duelista", pickRate: 54 },
-  { agent: "Omen", role: "Controlador", pickRate: 66 },
-  { agent: "Viper", role: "Controlador", pickRate: 71 },
-  { agent: "Sova", role: "Iniciador", pickRate: 49 },
-  { agent: "Skye", role: "Iniciador", pickRate: 58 },
-  { agent: "Killjoy", role: "Centinela", pickRate: 44 },
-  { agent: "Cypher", role: "Centinela", pickRate: 39 },
-] as AgentPick[]).sort((a, b) => b.pickRate - a.pickRate);
+const mockAgents: AgentPick[] = (
+  [
+    { agent: "Jett", role: "Duelista", pickRate: 78 },
+    { agent: "Raze", role: "Duelista", pickRate: 54 },
+    { agent: "Omen", role: "Controlador", pickRate: 66 },
+    { agent: "Viper", role: "Controlador", pickRate: 71 },
+    { agent: "Sova", role: "Iniciador", pickRate: 49 },
+    { agent: "Skye", role: "Iniciador", pickRate: 58 },
+    { agent: "Killjoy", role: "Centinela", pickRate: 44 },
+    { agent: "Cypher", role: "Centinela", pickRate: 39 },
+  ] as AgentPick[]
+).sort((a, b) => b.pickRate - a.pickRate);
 
-// ---------- helpers ----------
-async function get<T>(path: string, mockValue: T): Promise<T> {
-  if (MOCK) {
-    await new Promise((r) => setTimeout(r, 250));
-    return mockValue;
+// ---------- Núcleo HTTP ----------
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
   }
-  const res = await fetch(`${API_BASE_URL}${path}`);
-  if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
-  return res.json();
 }
 
-// ---------- API ----------
-export const api = {
-  leaderboard: () => get<LeaderboardRow[]>("/analytics/leaderboard", mockLeaderboard),
-  mapStats: (idEquipo: string) =>
-    get<MapStat[]>(`/analytics/equipos/${idEquipo}/map-stats`, mockMapStatsByTeam[idEquipo] ?? []),
-  playerWeapons: (idPlayer: string) =>
-    get<WeaponStat[]>(`/analytics/jugadores/${idPlayer}/armas`, mockWeaponsByPlayer[idPlayer] ?? []),
-  agentPickRate: () => get<AgentPick[]>("/analytics/meta/agentes", mockAgents),
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  mockValue?: T,
+): Promise<T> {
+  if (MOCK && mockValue !== undefined) {
+    await new Promise((r) => setTimeout(r, 200));
+    return mockValue;
+  }
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(init.headers || {}),
+      },
+    });
+    if (res.status === 403) {
+      toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
+      throw new ApiError(403, "Forbidden");
+    }
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new ApiError(res.status, text || `${init.method ?? "GET"} ${path} → ${res.status}`);
+    }
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    toast.error("Error de red: no se pudo contactar al servidor");
+    throw err;
+  }
+}
 
-  players: () => get<Player[]>("/jugadores", mockPlayers),
-  teams: () => get<Team[]>("/equipos", mockTeams),
-  tournaments: () => get<Tournament[]>("/torneos", mockTournaments),
+const qs = (params: Record<string, string | number | undefined>) => {
+  const usp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") usp.set(k, String(v));
+  });
+  const s = usp.toString();
+  return s ? `?${s}` : "";
+};
+
+// ---------- 1. Autenticación ----------
+export async function loginUser(
+  username: string,
+  password_hash: string,
+): Promise<LoginResponse> {
+  if (MOCK) {
+    await new Promise((r) => setTimeout(r, 350));
+    if (!username || !password_hash) throw new ApiError(401, "Credenciales inválidas");
+    const privilegios: Role = username.toLowerCase().includes("admin") ? "Admin" : "Auditor";
+    return { username, privilegios, token: "mock-token" };
+  }
+  return request<LoginResponse>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password_hash }),
+  });
+}
+
+// ---------- 2. Consultas analíticas (GET) ----------
+export const getLeaderboard = () =>
+  request<LeaderboardRow[]>("/analytics/leaderboard", { method: "GET" }, mockLeaderboard);
+
+export const getTeamMapStats = (id_equipo: string) =>
+  request<MapStat[]>(
+    `/analytics/equipos/${id_equipo}/map-stats`,
+    { method: "GET" },
+    mockMapStatsByTeam[id_equipo] ?? [],
+  );
+
+export const getWeaponStats = (id_player: string) =>
+  request<WeaponStat[]>(
+    `/analytics/jugadores/${id_player}/armas`,
+    { method: "GET" },
+    mockWeaponsByPlayer[id_player] ?? [],
+  );
+
+export const getAgentPickRates = () =>
+  request<AgentPick[]>("/analytics/meta/agentes", { method: "GET" }, mockAgents);
+
+// Catálogos auxiliares para los CRUD
+export const getPlayers = () =>
+  request<Player[]>("/jugadores", { method: "GET" }, mockPlayers);
+export const getTeams = () =>
+  request<Team[]>("/equipos", { method: "GET" }, mockTeams);
+export const getTournaments = () =>
+  request<Tournament[]>("/torneos", { method: "GET" }, mockTournaments);
+
+// ---------- 3. Operaciones de escritura (protegidas) ----------
+export const crearEquipo = (
+  datosEquipo: Omit<Team, "id_equipo">,
+  usernameLogin: string,
+) =>
+  request<Team>(
+    `/equipos${qs({ username_login: usernameLogin })}`,
+    { method: "POST", body: JSON.stringify(datosEquipo) },
+    MOCK ? ({ ...datosEquipo, id_equipo: `E${Date.now().toString().slice(-3)}` } as Team) : undefined,
+  );
+
+export const crearJugador = (
+  datosJugador: Omit<Player, "id_player">,
+  usernameLogin: string,
+) =>
+  request<Player>(
+    `/jugadores${qs({ username_login: usernameLogin })}`,
+    { method: "POST", body: JSON.stringify(datosJugador) },
+    MOCK ? ({ ...datosJugador, id_player: `J${Date.now().toString().slice(-3)}` } as Player) : undefined,
+  );
+
+export const crearTorneo = (
+  datosTorneo: Omit<Tournament, "id_torneo">,
+  usernameLogin: string,
+) =>
+  request<Tournament>(
+    `/torneos${qs({ username_login: usernameLogin })}`,
+    { method: "POST", body: JSON.stringify(datosTorneo) },
+    MOCK ? ({ ...datosTorneo, id_torneo: `T${Date.now().toString().slice(-3)}` } as Tournament) : undefined,
+  );
+
+export const modificarJugador = (
+  id_player: string,
+  datosUpdate: Partial<Omit<Player, "id_player">>,
+  usernameLogin: string,
+) =>
+  request<Player>(
+    `/jugadores/${id_player}${qs({ username_login: usernameLogin })}`,
+    { method: "PUT", body: JSON.stringify(datosUpdate) },
+    MOCK ? ({ id_player, nombre: "", nickname: "", pais: "", id_equipo: "", ...datosUpdate } as Player) : undefined,
+  );
+
+// ---------- Compat: objeto `api` usado por componentes existentes ----------
+export const api = {
+  leaderboard: getLeaderboard,
+  mapStats: getTeamMapStats,
+  playerWeapons: getWeaponStats,
+  agentPickRate: getAgentPickRates,
+  players: getPlayers,
+  teams: getTeams,
+  tournaments: getTournaments,
 };
 
 export const ROLE_COLORS: Record<AgentPick["role"], string> = {
