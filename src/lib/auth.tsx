@@ -22,14 +22,12 @@ const STORAGE_KEY = "vct.auth.user";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUser | null>(null);
-  const [hydrated, setHydrated] = React.useState(false);
 
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) setUser(JSON.parse(raw));
     } catch {}
-    setHydrated(true);
   }, []);
 
   const login = React.useCallback(async (username: string, password: string) => {
@@ -62,8 +60,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }),
     [user, login, logout],
   );
-
-  if (!hydrated) return null;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
