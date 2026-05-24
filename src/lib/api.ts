@@ -9,7 +9,7 @@ export const API_BASE_URL =
   (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_API_BASE_URL) ||
   "http://localhost:8000";
 
-export const MOCK = true;
+export const MOCK = false;
 
 // ---------- Tipos ----------
 export type Role = "Admin" | "Auditor";
@@ -242,7 +242,12 @@ export const getAgentPickRates = () =>
 
 // Catálogos auxiliares para los CRUD
 export const getPlayers = () =>
-  request<Player[]>("/jugadores", { method: "GET" }, mockPlayers);
+  request<Player[]>("/jugadores", { method: "GET" }, mockPlayers).then(players =>
+    players.map(p => ({
+      ...p,
+      nickname: p.nickname || p.nombre
+    }))
+  );
 export const getTeams = () =>
   request<Team[]>("/equipos", { method: "GET" }, mockTeams);
 export const getTournaments = () =>
