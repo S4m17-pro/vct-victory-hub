@@ -1,12 +1,8 @@
 import * as React from "react";
+import { loginUser, type Role, type LoginResponse } from "./api";
 
-export type Role = "Admin" | "Auditor";
-
-export interface AuthUser {
-  username: string;
-  privilegios: Role;
-  token?: string;
-}
+export type { Role };
+export type AuthUser = LoginResponse;
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -31,19 +27,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = React.useCallback(async (username: string, password: string) => {
-    // TODO: replace mock with real call to POST /auth/login
-    // const res = await fetch(`${API_BASE_URL}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password_hash: password }) });
-    // if (!res.ok) throw new Error("Credenciales inválidas");
-    // const data: AuthUser = await res.json();
-
-    await new Promise((r) => setTimeout(r, 400));
-    if (!username || !password) throw new Error("Credenciales inválidas");
-    const role: Role = username.toLowerCase().includes("admin") ? "Admin" : "Auditor";
-    const data: AuthUser = { username, privilegios: role, token: "mock-token" };
-
+    const data = await loginUser(username, password);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     setUser(data);
   }, []);
+
+
 
   const logout = React.useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
