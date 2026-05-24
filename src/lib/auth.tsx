@@ -32,9 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data);
   }, []);
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    setUser(data);
-  }, []);
+
 
   const logout = React.useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
