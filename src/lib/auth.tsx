@@ -1,12 +1,8 @@
 import * as React from "react";
+import { loginUser, type Role, type LoginResponse } from "./api";
 
-export type Role = "Admin" | "Auditor";
-
-export interface AuthUser {
-  username: string;
-  privilegios: Role;
-  token?: string;
-}
+export type { Role };
+export type AuthUser = LoginResponse;
 
 interface AuthContextValue {
   user: AuthUser | null;
