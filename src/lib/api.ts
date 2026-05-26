@@ -294,6 +294,19 @@ export const crearJugador = (
     MOCK ? ({ ...datosJugador, id_player: `J${Date.now().toString().slice(-3)}` } as Player) : undefined,
   );
 
+// ---------- 4. Partidas ----------
+export const getRecuentoPartidas = (torneo?: string, fase?: number) =>
+  request<PartidaRecuento[]>(
+    `/analytics/partidas/recuento${qs({ torneo, fase })}`,
+    { method: "GET" },
+  );
+
+export const crearPartida = (partida: PartidaCreate) =>
+  request<unknown>("/partidas", {
+    method: "POST",
+    body: JSON.stringify(partida),
+  });
+
 export const crearTorneo = (
   datosTorneo: Omit<Tournament, "id_torneo">,
   usernameLogin: string,
