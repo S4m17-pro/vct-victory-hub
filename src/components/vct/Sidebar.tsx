@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Users, Shield, Trophy, LogOut, Crosshair } from "lucide-react";
+import { BarChart3, Users, Shield, Trophy, LogOut, Crosshair, Swords } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 const NAV = [
@@ -7,6 +7,7 @@ const NAV = [
   { to: "/players", label: "Jugadores", icon: Users },
   { to: "/teams", label: "Equipos", icon: Shield },
   { to: "/tournaments", label: "Torneos", icon: Trophy },
+  { to: "/matches", label: "Partidas", icon: Swords },
 ] as const;
 
 export function Sidebar() {

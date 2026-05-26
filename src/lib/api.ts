@@ -70,6 +70,24 @@ export interface Tournament {
   region: string;
 }
 
+export interface PartidaRecuento {
+  id_partida: string;
+  torneo: string;
+  mapa: string;
+  score_equipo_1: number;
+  score_equipo_2: number;
+  duracion: string;
+  fecha: string;
+  fase: number;
+}
+
+export interface PartidaCreate {
+  id_partida: string;
+  fecha: string; // YYYY-MM-DD
+  fase: number;
+  id_torneofk: string;
+}
+
 // ---------- Mock data ----------
 const mockTeams: Team[] = [
   { id_equipo: "E01", nombre: "Sentinels", region: "Americas", coach: "kaplan" },
@@ -275,6 +293,19 @@ export const crearJugador = (
     { method: "POST", body: JSON.stringify(datosJugador) },
     MOCK ? ({ ...datosJugador, id_player: `J${Date.now().toString().slice(-3)}` } as Player) : undefined,
   );
+
+// ---------- 4. Partidas ----------
+export const getRecuentoPartidas = (torneo?: string, fase?: number) =>
+  request<PartidaRecuento[]>(
+    `/analytics/partidas/recuento${qs({ torneo, fase })}`,
+    { method: "GET" },
+  );
+
+export const crearPartida = (partida: PartidaCreate) =>
+  request<unknown>("/partidas", {
+    method: "POST",
+    body: JSON.stringify(partida),
+  });
 
 export const crearTorneo = (
   datosTorneo: Omit<Tournament, "id_torneo">,
