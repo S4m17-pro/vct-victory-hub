@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type LeaderboardRow } from "@/lib/api";
 import { ArrowUpDown, Trophy } from "lucide-react";
 
-type SortKey = keyof Pick<LeaderboardRow, "kills" | "deaths" | "kdr" | "player" | "team">;
+type SortKey = keyof Pick<LeaderboardRow, "total_kills" | "total_deaths" | "kdr" | "jugador" | "equipo">;
 
 export function Leaderboard() {
   const { data, isLoading } = useQuery({ queryKey: ["leaderboard"], queryFn: api.leaderboard });
@@ -56,10 +56,10 @@ export function Leaderboard() {
           <thead className="bg-secondary/40">
             <tr>
               <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">#</th>
-              <Th k="player">Jugador</Th>
-              <Th k="team">Equipo</Th>
-              <Th k="kills" className="text-right">Kills</Th>
-              <Th k="deaths" className="text-right">Deaths</Th>
+              <Th k="jugador">Jugador</Th>
+              <Th k="equipo">Equipo</Th>
+              <Th k="total_kills" className="text-right">Kills</Th>
+              <Th k="total_deaths" className="text-right">Deaths</Th>
               <Th k="kdr" className="text-right">KDR</Th>
             </tr>
           </thead>
@@ -71,10 +71,10 @@ export function Leaderboard() {
               return (
                 <tr key={row.id_player} className="border-t border-border/60 transition-colors hover:bg-secondary/30">
                   <td className="px-4 py-3 font-stat text-sm text-muted-foreground">{i + 1}</td>
-                  <td className="px-4 py-3 text-sm font-semibold">{row.player}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{row.team}</td>
-                  <td className="px-4 py-3 text-right font-stat text-sm">{row.kills}</td>
-                  <td className="px-4 py-3 text-right font-stat text-sm">{row.deaths}</td>
+                  <td className="px-4 py-3 text-sm font-semibold">{row.jugador}</td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">{row.equipo}</td>
+                  <td className="px-4 py-3 text-right font-stat text-sm">{row.total_kills}</td>
+                  <td className="px-4 py-3 text-right font-stat text-sm">{row.total_deaths}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-2">
                       <span className={`font-stat text-sm font-bold ${mvp ? "text-success" : "text-foreground"}`}>
