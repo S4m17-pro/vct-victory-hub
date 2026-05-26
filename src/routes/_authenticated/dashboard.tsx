@@ -3,6 +3,7 @@ import { Leaderboard } from "@/components/vct/Leaderboard";
 import { MapStats } from "@/components/vct/MapStats";
 import { PlayerWeapons } from "@/components/vct/PlayerWeapons";
 import { AgentPickRate } from "@/components/vct/AgentPickRate";
+import { RecentMatches } from "@/components/vct/RecentMatches";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
