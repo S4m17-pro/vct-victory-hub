@@ -70,6 +70,24 @@ export interface Tournament {
   region: string;
 }
 
+export interface PartidaRecuento {
+  id_partida: string;
+  torneo: string;
+  mapa: string;
+  score_equipo_1: number;
+  score_equipo_2: number;
+  duracion: string;
+  fecha: string;
+  fase: number;
+}
+
+export interface PartidaCreate {
+  id_partida: string;
+  fecha: string; // YYYY-MM-DD
+  fase: number;
+  id_torneofk: string;
+}
+
 // ---------- Mock data ----------
 const mockTeams: Team[] = [
   { id_equipo: "E01", nombre: "Sentinels", region: "Americas", coach: "kaplan" },
