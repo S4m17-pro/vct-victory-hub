@@ -22,12 +22,13 @@ export interface LoginResponse {
 
 export interface LeaderboardRow {
   id_player: string;
-  player: string;
-  team: string;
-  kills: number;
-  deaths: number;
+  jugador: string;
+  equipo: string;
+  total_kills: number;
+  total_deaths: number;
   kdr: number;
 }
+
 
 export interface MapStat {
   map: string;
@@ -96,18 +97,19 @@ const mockTournaments: Tournament[] = [
 
 const mockLeaderboard: LeaderboardRow[] = mockPlayers
   .map((p, i) => {
-    const kills = 280 - i * 18 + (i % 2 ? 12 : 0);
-    const deaths = 190 + i * 8;
+    const total_kills = 280 - i * 18 + (i % 2 ? 12 : 0);
+    const total_deaths = 190 + i * 8;
     return {
       id_player: p.id_player,
-      player: p.nickname,
-      team: mockTeams.find((t) => t.id_equipo === p.id_equipo)?.nombre ?? "—",
-      kills,
-      deaths,
-      kdr: Math.round((kills / deaths) * 100) / 100,
+      jugador: p.nickname,
+      equipo: mockTeams.find((t) => t.id_equipo === p.id_equipo)?.nombre ?? "—",
+      total_kills,
+      total_deaths,
+      kdr: Math.round((total_kills / total_deaths) * 100) / 100,
     };
   })
   .sort((a, b) => b.kdr - a.kdr);
+
 
 const mockMapStatsByTeam: Record<string, MapStat[]> = Object.fromEntries(
   mockTeams.map((t, ti) => [
