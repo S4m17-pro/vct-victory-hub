@@ -11,7 +11,7 @@ export const API_BASE_URL =
 
 export const MOCK = false;
 
-// ---------- Tipos ----------
+// ---------- 1. Tipos e Interfaces ----------
 export type Role = "Admin" | "Auditor";
 
 export interface LoginResponse {
@@ -28,7 +28,6 @@ export interface LeaderboardRow {
   total_deaths: number;
   kdr: number;
 }
-
 
 export interface MapStat {
   map: string;
@@ -57,12 +56,14 @@ export interface Player {
   pais: string;
   id_equipo: string;
 }
+
 export interface Team {
   id_equipo: string;
   nombre: string;
   region: string;
   coach: string;
 }
+
 export interface Tournament {
   id_torneo: string;
   nombre: string;
@@ -73,12 +74,15 @@ export interface Tournament {
 export interface PartidaRecuento {
   id_partida: string;
   torneo: string;
+  fase: number;
   mapa: string;
+  equipo_1: string;
+  equipo_2: string;
+  ganador: string;
   score_equipo_1: number;
   score_equipo_2: number;
   duracion: string;
   fecha: string;
-  fase: number;
 }
 
 export interface PartidaCreate {
@@ -86,9 +90,12 @@ export interface PartidaCreate {
   fecha: string; // YYYY-MM-DD
   fase: number;
   id_torneofk: string;
+  id_equipo1: string;
+  id_equipo2: string;
+  id_equipo_ganador: string;
 }
 
-// ---------- Mock data ----------
+// ---------- 2. Mock Data (Contingencia/Desarrollo local) ----------
 const mockTeams: Team[] = [
   { id_equipo: "E01", nombre: "Sentinels", region: "Americas", coach: "kaplan" },
   { id_equipo: "E02", nombre: "Fnatic", region: "EMEA", coach: "mini" },
@@ -127,7 +134,6 @@ const mockLeaderboard: LeaderboardRow[] = mockPlayers
     };
   })
   .sort((a, b) => b.kdr - a.kdr);
-
 
 const mockMapStatsByTeam: Record<string, MapStat[]> = Object.fromEntries(
   mockTeams.map((t, ti) => [
@@ -169,7 +175,36 @@ const mockAgents: AgentPick[] = (
   ] as AgentPick[]
 ).sort((a, b) => b.pickRate - a.pickRate);
 
-// ---------- Núcleo HTTP ----------
+const mockPartidasRecuento: PartidaRecuento[] = [
+  {
+    id_partida: "P01",
+    torneo: "VCT Americas Stage 1",
+    fase: 1,
+    mapa: "Ascent",
+    equipo_1: "KRU Esports",
+    equipo_2: "Leviatán",
+    ganador: "KRU Esports",
+    score_equipo_1: 13,
+    score_equipo_2: 10,
+    duracion: "00:46:15",
+    fecha: "2026-05-24"
+  },
+  {
+    id_partida: "P02",
+    torneo: "VCT Americas Stage 1",
+    fase: 1,
+    mapa: "Bind",
+    equipo_1: "Sentinels",
+    equipo_2: "LOUD",
+    ganador: "Sentinels",
+    score_equipo_1: 13,
+    score_equipo_2: 7,
+    duracion: "00:41:02",
+    fecha: "2026-05-25"
+  }
+];
+
+// ---------- 3. Núcleo de Peticiones HTTP ----------
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -222,7 +257,9 @@ const qs = (params: Record<string, string | number | undefined>) => {
   return s ? `?${s}` : "";
 };
 
-// ---------- 1. Autenticación ----------
+// ---------- 4. Endpoints del Sistema ----------
+
+// --- Autenticación ---
 export async function loginUser(
   username: string,
   password_hash: string,
@@ -239,7 +276,7 @@ export async function loginUser(
   });
 }
 
-// ---------- 2. Consultas analíticas (GET) ----------
+// --- Consultas Analíticas (Dashboard) ---
 export const getLeaderboard = () =>
   request<LeaderboardRow[]>("/analytics/leaderboard", { method: "GET" }, mockLeaderboard);
 
@@ -260,7 +297,7 @@ export const getWeaponStats = (id_player: string) =>
 export const getAgentPickRates = () =>
   request<AgentPick[]>("/analytics/meta/agentes", { method: "GET" }, mockAgents);
 
-// Catálogos auxiliares para los CRUD
+// --- Catálogos Auxiliares (CRUDs Básicos) ---
 export const getPlayers = () =>
   request<Player[]>("/jugadores", { method: "GET" }, mockPlayers).then(players =>
     players.map(p => ({
@@ -268,12 +305,14 @@ export const getPlayers = () =>
       nickname: p.nickname || p.nombre
     }))
   );
+
 export const getTeams = () =>
   request<Team[]>("/equipos", { method: "GET" }, mockTeams);
+
 export const getTournaments = () =>
   request<Tournament[]>("/torneos", { method: "GET" }, mockTournaments);
 
-// ---------- 3. Operaciones de escritura (protegidas) ----------
+// --- Operaciones de Escritura ---
 export const crearEquipo = (
   datosEquipo: Omit<Team, "id_equipo">,
   usernameLogin: string,
@@ -293,19 +332,6 @@ export const crearJugador = (
     { method: "POST", body: JSON.stringify(datosJugador) },
     MOCK ? ({ ...datosJugador, id_player: `J${Date.now().toString().slice(-3)}` } as Player) : undefined,
   );
-
-// ---------- 4. Partidas ----------
-export const getRecuentoPartidas = (torneo?: string, fase?: number) =>
-  request<PartidaRecuento[]>(
-    `/analytics/partidas/recuento${qs({ torneo, fase })}`,
-    { method: "GET" },
-  );
-
-export const crearPartida = (partida: PartidaCreate) =>
-  request<unknown>("/partidas", {
-    method: "POST",
-    body: JSON.stringify(partida),
-  });
 
 export const crearTorneo = (
   datosTorneo: Omit<Tournament, "id_torneo">,
@@ -328,7 +354,22 @@ export const modificarJugador = (
     MOCK ? ({ id_player, nombre: "", nickname: "", pais: "", id_equipo: "", ...datosUpdate } as Player) : undefined,
   );
 
-// ---------- Compat: objeto `api` usado por componentes existentes ----------
+// --- Transacciones Especiales de Partidas ---
+export const getRecuentoPartidas = (torneo?: string, fase?: number) =>
+  request<PartidaRecuento[]>(
+    `/analytics/partidas/recuento${qs({ torneo, fase })}`,
+    { method: "GET" },
+    mockPartidasRecuento
+  );
+
+export const crearPartida = (partida: PartidaCreate) =>
+  request<unknown>("/partidas", {
+    method: "POST",
+    body: JSON.stringify(partida),
+  }, { status: "success", message: "Partida registrada en simulación" });
+
+
+// ---------- 5. Objetos de Compatibilidad y UI ----------
 export const api = {
   leaderboard: getLeaderboard,
   mapStats: getTeamMapStats,
