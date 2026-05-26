@@ -29,7 +29,7 @@ export function RecentMatches() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-32 animate-pulse rounded-xl border border-border bg-card/40"
+              className="h-36 animate-pulse rounded-xl border border-border bg-card/40"
             />
           ))}
         </div>
@@ -49,10 +49,13 @@ export function RecentMatches() {
 }
 
 function MatchCard({ m }: { m: PartidaRecuento }) {
-  const e1Win = m.score_equipo_1 > m.score_equipo_2;
-  const e2Win = m.score_equipo_2 > m.score_equipo_1;
+  // Evaluamos el ganador usando el nombre real mapeado por la vista
+  const e1Win = m.equipo_1 === m.ganador;
+  const e2Win = m.equipo_2 === m.ganador;
+
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50">
+      {/* Encabezado: Torneo y Fase */}
       <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
         <span className="inline-flex items-center gap-1 truncate">
           <Trophy className="h-3 w-3 text-primary" />
@@ -63,40 +66,68 @@ function MatchCard({ m }: { m: PartidaRecuento }) {
         </span>
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <div
-          className={[
-            "flex-1 rounded-lg border px-3 py-2 text-center font-stat text-2xl font-bold tabular-nums",
-            e1Win
-              ? "border-primary/50 bg-primary/10 text-primary"
-              : "border-border bg-secondary/30 text-muted-foreground",
-          ].join(" ")}
-        >
-          {m.score_equipo_1}
+      {/* Bloque de enfrentamiento con nombres y puntajes */}
+      <div className="mt-4 flex items-center gap-2">
+        {/* Bloque Equipo 1 */}
+        <div className="flex flex-1 flex-col items-center gap-1 overflow-hidden">
+          <span
+            className={[
+              "w-full truncate text-center text-xs font-bold transition-colors",
+              e1Win ? "text-green-400" : "text-muted-foreground"
+            ].join(" ")}
+          >
+            {m.equipo_1} {e1Win && "👑"}
+          </span>
+          <div
+            className={[
+              "w-full rounded-lg border px-3 py-2 text-center font-stat text-2xl font-bold tabular-nums",
+              e1Win
+                ? "border-green-500/30 bg-green-500/5 text-green-400"
+                : "border-border bg-secondary/30 text-muted-foreground",
+            ].join(" ")}
+          >
+            {m.score_equipo_1}
+          </div>
         </div>
-        <span className="text-xs font-bold text-muted-foreground">VS</span>
-        <div
-          className={[
-            "flex-1 rounded-lg border px-3 py-2 text-center font-stat text-2xl font-bold tabular-nums",
-            e2Win
-              ? "border-primary/50 bg-primary/10 text-primary"
-              : "border-border bg-secondary/30 text-muted-foreground",
-          ].join(" ")}
-        >
-          {m.score_equipo_2}
+
+        <span className="mt-5 text-xs font-black text-muted-foreground/40 font-stat">VS</span>
+
+        {/* Bloque Equipo 2 */}
+        <div className="flex flex-1 flex-col items-center gap-1 overflow-hidden">
+          <span
+            className={[
+              "w-full truncate text-center text-xs font-bold transition-colors",
+              e2Win ? "text-green-400" : "text-muted-foreground"
+            ].join(" ")}
+          >
+            {m.equipo_2} {e2Win && "👑"}
+          </span>
+          <div
+            className={[
+              "w-full rounded-lg border px-3 py-2 text-center font-stat text-2xl font-bold tabular-nums",
+              e2Win
+                ? "border-green-500/30 bg-green-500/5 text-green-400"
+                : "border-border bg-secondary/30 text-muted-foreground",
+            ].join(" ")}
+          >
+            {m.score_equipo_2}
+          </div>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <MapIcon className="h-3 w-3" /> {m.mapa}
+      {/* Footer: Mapa, Fecha y Duración */}
+      <div className="mt-4 flex flex-wrap items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 font-medium text-destructive">
+          <MapIcon className="h-3 w-3 text-destructive/80" /> {m.mapa}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Calendar className="h-3 w-3" /> {m.fecha}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Clock className="h-3 w-3" /> {m.duracion}
-        </span>
+        <div className="flex gap-3">
+          <span className="inline-flex items-center gap-1 font-stat text-xs">
+            {m.duracion}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            {m.fecha}
+          </span>
+        </div>
       </div>
     </article>
   );

@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, X, Lock } from "lucide-react";
+import { Plus, Search, X, Lock, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import {
   crearPartida,
   getRecuentoPartidas,
   getTournaments,
+  getTeams, // 👈 Añadido
   type PartidaCreate,
   ApiError,
 } from "@/lib/api";
@@ -33,6 +34,12 @@ function MatchesPage() {
     queryFn: getTournaments,
   });
 
+  // Cargar los equipos para pasárselos al modal de inserción
+  const { data: teams } = useQuery({
+    queryKey: ["teams"],
+    queryFn: getTeams,
+  });
+
   const filtered = useMemo(() => {
     const list = partidas ?? [];
     return list.filter((p) => {
@@ -54,7 +61,7 @@ function MatchesPage() {
   const mutation = useMutation({
     mutationFn: (p: PartidaCreate) => crearPartida(p),
     onSuccess: () => {
-      toast.success("Partida registrada correctamente");
+      toast.success("Partida registrada correctamente en las tablas físicas");
       qc.invalidateQueries({ queryKey: ["partidas"] });
       setModalOpen(false);
     },
@@ -69,11 +76,11 @@ function MatchesPage() {
       <header className="flex items-end justify-between gap-4">
         <div>
           <div className="text-xs font-semibold uppercase tracking-widest text-primary">
-            Gestión
+            Gestión Relacional
           </div>
           <h1 className="mt-1 font-display text-3xl font-bold">Partidas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Historial completo extraído de la vista oficial del VCT.
+            Historial completo extraído de la vista oficial del VCT cruzando partido_equipo.
           </p>
         </div>
 
@@ -131,6 +138,7 @@ function MatchesPage() {
                 <th className="px-4 py-3">Torneo</th>
                 <th className="px-4 py-3">Fase</th>
                 <th className="px-4 py-3">Mapa</th>
+                <th className="px-4 py-3 text-center">Enfrentamiento (Ganador)</th>
                 <th className="px-4 py-3 text-center">Score</th>
                 <th className="px-4 py-3">Duración</th>
                 <th className="px-4 py-3">Fecha</th>
@@ -139,13 +147,13 @@ function MatchesPage() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     Cargando partidas…
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-8 text-center text-muted-foreground">
                     Sin resultados.
                   </td>
                 </tr>
@@ -159,30 +167,33 @@ function MatchesPage() {
                       {p.id_partida}
                     </td>
                     <td className="px-4 py-3 font-semibold">{p.torneo}</td>
-                    <td className="px-4 py-3 font-stat">{p.fase}</td>
-                    <td className="px-4 py-3">{p.mapa}</td>
+                    <td className="px-4 py-3 font-stat">Fase {p.fase}</td>
+                    <td className="px-4 py-3 text-destructive font-medium">{p.mapa}</td>
+
+                    {/* ENFRENTAMIENTO DINÁMICO */}
+                    <td className="px-4 py-3 text-center">
+                      <div className="inline-flex items-center gap-2 bg-background/60 px-3 py-1 rounded-full border border-border">
+                        <span className={p.equipo_1 === p.ganador ? "text-green-400 font-bold" : "text-muted-foreground"}>
+                          {p.equipo_1} {p.equipo_1 === p.ganador && "👑"}
+                        </span>
+                        <span className="text-xs text-muted-foreground/40">vs</span>
+                        <span className={p.equipo_2 === p.ganador ? "text-green-400 font-bold" : "text-muted-foreground"}>
+                          {p.equipo_2} {p.equipo_2 === p.ganador && "👑"}
+                        </span>
+                      </div>
+                    </td>
+
                     <td className="px-4 py-3 text-center font-stat tabular-nums">
-                      <span
-                        className={
-                          p.score_equipo_1 > p.score_equipo_2
-                            ? "font-bold text-primary"
-                            : ""
-                        }
-                      >
+                      <span className={p.equipo_1 === p.ganador ? "font-bold text-green-400" : "text-muted-foreground"}>
                         {p.score_equipo_1}
                       </span>
-                      <span className="mx-2 text-muted-foreground">vs</span>
-                      <span
-                        className={
-                          p.score_equipo_2 > p.score_equipo_1
-                            ? "font-bold text-primary"
-                            : ""
-                        }
-                      >
+                      <span className="mx-1 text-muted-foreground/40">:</span>
+                      <span className={p.equipo_2 === p.ganador ? "font-bold text-green-400" : "text-muted-foreground"}>
                         {p.score_equipo_2}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-stat">{p.duracion}</td>
+
+                    <td className="px-4 py-3 font-stat text-muted-foreground">{p.duracion}</td>
                     <td className="px-4 py-3 text-muted-foreground">{p.fecha}</td>
                   </tr>
                 ))
@@ -195,6 +206,7 @@ function MatchesPage() {
       {modalOpen && (
         <CreatePartidaModal
           tournaments={tournaments ?? []}
+          teams={teams ?? []} // 👈 Pasamos los equipos cargados
           submitting={mutation.isPending}
           onClose={() => setModalOpen(false)}
           onSubmit={(p) => mutation.mutate(p)}
@@ -206,11 +218,13 @@ function MatchesPage() {
 
 function CreatePartidaModal({
   tournaments,
+  teams,
   submitting,
   onClose,
   onSubmit,
 }: {
   tournaments: { id_torneo: string; nombre: string }[];
+  teams: { id_equipo: string; nombre: string }[];
   submitting: boolean;
   onClose: () => void;
   onSubmit: (p: PartidaCreate) => void;
@@ -220,13 +234,23 @@ function CreatePartidaModal({
     fecha: "",
     fase: 1,
     id_torneofk: tournaments[0]?.id_torneo ?? "",
+    id_equipo1: teams[0]?.id_equipo ?? "",   // 👈 Campo Inicializado
+    id_equipo2: teams[1]?.id_equipo ?? "",   // 👈 Campo Inicializado
+    id_equipo_ganador: teams[0]?.id_equipo ?? "", // 👈 Campo Inicializado
   });
+
+  // Sincronizar el dropdown del ganador si el usuario cambia los equipos locales o visitantes
+  useEffect(() => {
+    setForm(prev => ({ ...prev, id_equipo_ganador: prev.id_equipo1 }));
+  }, [form.id_equipo1, form.id_equipo2]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-xl border border-border bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h3 className="font-display text-lg font-bold">Registrar nueva partida</h3>
+          <h3 className="font-display text-lg font-bold flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-primary" /> Registrar encuentro completo
+          </h3>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
@@ -239,6 +263,10 @@ function CreatePartidaModal({
               toast.error("Selecciona un torneo");
               return;
             }
+            if (form.id_equipo1 === form.id_equipo2) {
+              toast.error("¡Eche! Un equipo no puede jugar contra sí mismo");
+              return;
+            }
             onSubmit(form);
           }}
           className="space-y-4 p-5"
@@ -249,41 +277,41 @@ function CreatePartidaModal({
               value={form.id_partida}
               onChange={(e) => setForm({ ...form, id_partida: e.target.value })}
               placeholder="P001"
-              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
           </Field>
 
-          <Field label="Fecha">
-            <input
-              required
-              type="date"
-              value={form.fecha}
-              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Fecha">
+              <input
+                required
+                type="date"
+                value={form.fecha}
+                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </Field>
 
-          <Field label="Fase">
-            <input
-              required
-              type="number"
-              min={1}
-              value={form.fase}
-              onChange={(e) => setForm({ ...form, fase: Number(e.target.value) })}
-              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </Field>
+            <Field label="Fase">
+              <input
+                required
+                type="number"
+                min={1}
+                value={form.fase}
+                onChange={(e) => setForm({ ...form, fase: Number(e.target.value) })}
+                className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+            </Field>
+          </div>
 
           <Field label="Torneo">
             <select
               required
               value={form.id_torneofk}
               onChange={(e) => setForm({ ...form, id_torneofk: e.target.value })}
-              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
             >
-              <option value="" disabled>
-                Selecciona un torneo…
-              </option>
+              <option value="" disabled>Selecciona un torneo…</option>
               {tournaments.map((t) => (
                 <option key={t.id_torneo} value={t.id_torneo}>
                   {t.id_torneo} — {t.nombre}
@@ -291,6 +319,54 @@ function CreatePartidaModal({
               ))}
             </select>
           </Field>
+
+          {/* CRUCE RELACIONAL DE EQUIPOS */}
+          <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+            <Field label="Equipo Local (E1)">
+              <select
+                required
+                value={form.id_equipo1}
+                onChange={(e) => setForm({ ...form, id_equipo1: e.target.value })}
+                className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              >
+                {teams.map((t) => (
+                  <option key={t.id_equipo} value={t.id_equipo}>{t.nombre}</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Equipo Visitante (E2)">
+              <select
+                required
+                value={form.id_equipo2}
+                onChange={(e) => setForm({ ...form, id_equipo2: e.target.value })}
+                className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              >
+                {teams.map((t) => (
+                  <option key={t.id_equipo} value={t.id_equipo}>{t.nombre}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          {/* SELECTOR DEL INDICADOR_VICTORIA */}
+          <div className="bg-secondary/40 p-3 rounded-lg border border-border">
+            <Field label="👑 Indicador de Victoria (Ganador)">
+              <select
+                required
+                value={form.id_equipo_ganador}
+                onChange={(e) => setForm({ ...form, id_equipo_ganador: e.target.value })}
+                className="w-full rounded-md border border-primary bg-background px-3 py-2 text-sm text-green-400 font-bold focus:outline-none"
+              >
+                <option value={form.id_equipo1}>
+                  {teams.find(t => t.id_equipo === form.id_equipo1)?.nombre || "Equipo Local"}
+                </option>
+                <option value={form.id_equipo2}>
+                  {teams.find(t => t.id_equipo === form.id_equipo2)?.nombre || "Equipo Visitante"}
+                </option>
+              </select>
+            </Field>
+          </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
@@ -317,7 +393,7 @@ function CreatePartidaModal({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </label>
       {children}
