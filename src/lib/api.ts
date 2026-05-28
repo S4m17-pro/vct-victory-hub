@@ -249,11 +249,6 @@ async function request<T>(
       toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
       throw new ApiError(403, "Forbidden");
     }
-
-    if (res.status === 403) {
-      toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
-      throw new ApiError(403, "Forbidden");
-    }
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       throw new ApiError(res.status, text || `${init.method ?? "GET"} ${path} → ${res.status}`);
