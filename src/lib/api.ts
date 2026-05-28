@@ -279,21 +279,24 @@ const qs = (params: Record<string, string | number | undefined>) => {
 // ---------- 4. Endpoints del Sistema ----------
 
 // --- Autenticación ---
+// NOTE: `password` is sent over HTTPS and hashed server-side (bcrypt/argon2).
+// Client-side hashing alone provides no real security if transport is intercepted.
 export async function loginUser(
   username: string,
-  password_hash: string,
+  password: string,
 ): Promise<LoginResponse> {
   if (MOCK) {
     await new Promise((r) => setTimeout(r, 350));
-    if (!username || !password_hash) throw new ApiError(401, "Credenciales inválidas");
+    if (!username || !password) throw new ApiError(401, "Credenciales inválidas");
     const privilegios: Role = username.toLowerCase().includes("admin") ? "Admin" : "Auditor";
     return { username, privilegios, token: "mock-token" };
   }
   return request<LoginResponse>("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ username, password_hash }),
+    body: JSON.stringify({ username, password }),
   });
 }
+
 
 // --- Consultas Analíticas (Dashboard) ---
 export const getLeaderboard = () =>
