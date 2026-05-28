@@ -62,7 +62,7 @@ function LoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              placeholder="Tu usuario"
+              placeholder="admin / auditor"
               className="w-full rounded-md border border-border bg-input/40 px-3 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -90,7 +90,11 @@ function LoginPage() {
             {loading ? "Entrando..." : "Iniciar sesión"}
           </button>
 
+          <p className="pt-2 text-center text-xs text-muted-foreground">
+            Tip demo: usa <span className="text-accent">admin</span> para rol Admin o cualquier otro user para Auditor.
+          </p>
         </form>
+
       </div>
     </div>
   );
