@@ -34,7 +34,12 @@ function PlayersPage() {
         { name: "nickname", label: "Nickname", placeholder: "TenZ" },
         { name: "nombre", label: "Nombre completo" },
         { name: "pais", label: "País (ISO)", placeholder: "CA" },
-        { name: "id_equipo", label: "ID Equipo", placeholder: "E01" },
+        {
+          name: "id_equipo",
+          label: "Equipo",
+          type: "select",
+          options: teams?.map((t) => ({ value: t.id_equipo, label: `${t.nombre} (${t.id_equipo})` })) ?? [],
+        },
       ]}
     />
   );
