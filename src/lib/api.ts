@@ -245,10 +245,11 @@ async function request<T>(
         ...(init.headers || {}),
       },
     });
-    if (res.status === 401) {
-      toast.error("Sesión expirada o no autenticado. Inicia sesión de nuevo.");
-      throw new ApiError(401, "Unauthorized");
+    if (res.status === 403) {
+      toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
+      throw new ApiError(403, "Forbidden");
     }
+
     if (res.status === 403) {
       toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
       throw new ApiError(403, "Forbidden");
