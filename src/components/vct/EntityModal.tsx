@@ -4,8 +4,9 @@ import { X } from "lucide-react";
 export interface FieldDef {
   name: string;
   label: string;
-  type?: "text" | "number";
+  type?: "text" | "number" | "select";
   placeholder?: string;
+  options?: { value: string | number; label: string }[];
 }
 
 interface Props<T> {
