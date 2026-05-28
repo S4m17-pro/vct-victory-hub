@@ -38,9 +38,9 @@ function TeamsPage() {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              nombre: vals.nombre || vals.Nombre,
-              region: vals.region || vals.Region,
-              coach: vals.coach || vals.Coach,
+              Nombre_Equipo: vals.nombre || vals.Nombre,
+              Region: vals.region || vals.Region,
+              Coach: vals.coach || vals.Coach,
             }),
           });
           if (!response.ok) throw new Error("Error al modificar equipo");
@@ -50,7 +50,7 @@ function TeamsPage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              Nombre: vals.nombre || vals.Nombre,
+              Nombre_Equipo: vals.nombre || vals.Nombre,
               Region: vals.region || vals.Region,
               Coach: vals.coach || vals.Coach,
             }),

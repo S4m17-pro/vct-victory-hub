@@ -51,10 +51,11 @@ function PlayersPage() {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              nombre: vals.nombre || vals.Nombre,
-              pais: vals.pais || vals.Pais,
-              agente: vals.agente || vals.Agente,
-              id_equipo: vals.id_equipo || vals.Id_Equipo,
+              Id_Player: vals.nickname || vals.id_player || vals.Id_Player || vals.id,
+              Nombre: vals.nombre || vals.Nombre,
+              Pais: vals.pais || vals.Pais,
+              Agente: vals.agente || vals.Agente,
+              Id_Equipo: vals.id_equipo || vals.Id_Equipo,
             }),
           });
           if (!response.ok) throw new Error("Error al modificar jugador");
@@ -64,6 +65,7 @@ function PlayersPage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              Id_Player: vals.nickname || vals.id_player || vals.Id_Player || vals.id,
               Nombre: vals.nombre || vals.Nombre,
               Pais: vals.pais || vals.Pais,
               Agente: vals.agente || vals.Agente,
