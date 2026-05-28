@@ -33,7 +33,6 @@ function PlayersPage() {
         },
       ]}
       formFields={[
-        { name: "id_player", label: "ID Player", placeholder: "PL001" },
         { name: "nickname", label: "Nickname", placeholder: "TenZ" },
         { name: "nombre", label: "Nombre completo" },
         { name: "pais", label: "País (ISO)", placeholder: "CA" },
