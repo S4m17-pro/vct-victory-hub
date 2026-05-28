@@ -77,6 +77,15 @@ function PlayersPage() {
         }
         await queryClient.invalidateQueries({ queryKey: ["players"] });
       }}
+      onDelete={async (row) => {
+        const id = row.id_player || row.Id_Player || row.id;
+        const response = await fetch(`http://localhost:8000/jugadores/${id}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) throw new Error("Error al eliminar jugador");
+        toast.success("Jugador eliminado correctamente");
+        await queryClient.invalidateQueries({ queryKey: ["players"] });
+      }}
     />
   );
 }

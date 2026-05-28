@@ -36,11 +36,14 @@ export function CrudView<T>({
   const openCreate = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (row: T) => { setEditing(row); setModalOpen(true); };
 
-  const handleSubmit = async (vals: Record<string, string | number>) => {
+  const handleSubmit = async (vals: Record<string, any>) => {
     // Si la vista inyectó la función de guardado real (FastAPI)
     if (onSave) {
       try {
         setSubmitting(true);
+        if (editing) {
+          vals[idKey as string] = editing[idKey];
+        }
         await onSave(vals, !!editing);
         setModalOpen(false);
       } catch (error: any) {
