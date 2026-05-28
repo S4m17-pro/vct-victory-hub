@@ -33,7 +33,6 @@ function PlayersPage() {
         },
       ]}
       formFields={[
-        { name: "id_player", label: "ID Player", placeholder: "PL001" },
         { name: "nickname", label: "Nickname", placeholder: "TenZ" },
         { name: "nombre", label: "Nombre completo" },
         { name: "pais", label: "País (ISO)", placeholder: "CA" },
@@ -65,7 +64,6 @@ function PlayersPage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              Id_Player: vals.id_player || vals.Id_Player,
               Nombre: vals.nombre || vals.Nombre,
               Pais: vals.pais || vals.Pais,
               Agente: vals.agente || vals.Agente,
