@@ -55,19 +55,33 @@ export function EntityModal<T>({ open, title, fields, initial, onClose, onSubmit
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {f.label}
               </label>
-              <input
-                type={f.type ?? "text"}
-                value={values[f.name] ?? ""}
-                placeholder={f.placeholder}
-                onChange={(e) =>
-                  setValues((v) => ({
-                    ...v,
-                    [f.name]: f.type === "number" ? Number(e.target.value) : e.target.value,
-                  }))
-                }
-                required
-                className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-              />
+              {f.type === "select" ? (
+                <select
+                  value={values[f.name] ?? ""}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                  required
+                  className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="" disabled>Selecciona…</option>
+                  {f.options?.map((o) => (
+                    <option key={String(o.value)} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={f.type ?? "text"}
+                  value={values[f.name] ?? ""}
+                  placeholder={f.placeholder}
+                  onChange={(e) =>
+                    setValues((v) => ({
+                      ...v,
+                      [f.name]: f.type === "number" ? Number(e.target.value) : e.target.value,
+                    }))
+                  }
+                  required
+                  className="w-full rounded-md border border-border bg-input/40 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              )}
             </div>
           ))}
 
