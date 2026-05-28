@@ -213,6 +213,18 @@ export class ApiError extends Error {
   }
 }
 
+function getAuthToken(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem("vct.auth.user");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: string };
+    return parsed?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function request<T>(
   path: string,
   init: RequestInit = {},
@@ -223,14 +235,20 @@ async function request<T>(
     return mockValue;
   }
   try {
+    const token = getAuthToken();
     const res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init.headers || {}),
       },
     });
+    if (res.status === 401) {
+      toast.error("Sesión expirada o no autenticado. Inicia sesión de nuevo.");
+      throw new ApiError(401, "Unauthorized");
+    }
     if (res.status === 403) {
       toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
       throw new ApiError(403, "Forbidden");
@@ -247,6 +265,7 @@ async function request<T>(
     throw err;
   }
 }
+
 
 const qs = (params: Record<string, string | number | undefined>) => {
   const usp = new URLSearchParams();
