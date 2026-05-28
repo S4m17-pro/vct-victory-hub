@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api, type Player } from "@/lib/api";
 import { CrudView } from "@/components/vct/CrudView";
 
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/_authenticated/players")({
 });
 
 function PlayersPage() {
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["players"], queryFn: api.players });
   const { data: teams } = useQuery({ queryKey: ["teams"], queryFn: api.teams });
 
@@ -31,9 +33,11 @@ function PlayersPage() {
         },
       ]}
       formFields={[
+        { name: "id_player", label: "ID Player", placeholder: "PL001" },
         { name: "nickname", label: "Nickname", placeholder: "TenZ" },
         { name: "nombre", label: "Nombre completo" },
         { name: "pais", label: "País (ISO)", placeholder: "CA" },
+        { name: "agente", label: "Agente principal", placeholder: "Jett" },
         {
           name: "id_equipo",
           label: "Equipo",
@@ -41,6 +45,38 @@ function PlayersPage() {
           options: teams?.map((t) => ({ value: t.id_equipo, label: `${t.nombre} (${t.id_equipo})` })) ?? [],
         },
       ]}
+      onSave={async (vals, isEditing) => {
+        if (isEditing) {
+          const id = vals.id_player || vals.Id_Player || vals.id;
+          const response = await fetch(`http://localhost:8000/jugadores/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nombre: vals.nombre || vals.Nombre,
+              pais: vals.pais || vals.Pais,
+              agente: vals.agente || vals.Agente,
+              id_equipo: vals.id_equipo || vals.Id_Equipo,
+            }),
+          });
+          if (!response.ok) throw new Error("Error al modificar jugador");
+          toast.success("Jugador modificado correctamente");
+        } else {
+          const response = await fetch("http://localhost:8000/jugadores", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              Id_Player: vals.id_player || vals.Id_Player,
+              Nombre: vals.nombre || vals.Nombre,
+              Pais: vals.pais || vals.Pais,
+              Agente: vals.agente || vals.Agente,
+              Id_Equipo: vals.id_equipo || vals.Id_Equipo,
+            }),
+          });
+          if (!response.ok) throw new Error("Error al insertar jugador en PostgreSQL");
+          toast.success("Jugador creado en PostgreSQL");
+        }
+        await queryClient.invalidateQueries({ queryKey: ["players"] });
+      }}
     />
   );
 }
