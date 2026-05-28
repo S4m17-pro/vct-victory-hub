@@ -43,12 +43,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       isAuthenticated: !!user,
+      // UI-only hint. Authorization MUST be enforced server-side via the Bearer
+      // token validated by the FastAPI backend. Never trust this flag for security.
       isAdmin: user?.privilegios === "Admin",
       login,
       logout,
     }),
     [user, login, logout],
   );
+
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

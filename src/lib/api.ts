@@ -213,6 +213,18 @@ export class ApiError extends Error {
   }
 }
 
+function getAuthToken(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem("vct.auth.user");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: string };
+    return parsed?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function request<T>(
   path: string,
   init: RequestInit = {},
@@ -223,14 +235,20 @@ async function request<T>(
     return mockValue;
   }
   try {
+    const token = getAuthToken();
     const res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init.headers || {}),
       },
     });
+    if (res.status === 401) {
+      toast.error("Sesión expirada o no autenticado. Inicia sesión de nuevo.");
+      throw new ApiError(401, "Unauthorized");
+    }
     if (res.status === 403) {
       toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
       throw new ApiError(403, "Forbidden");
@@ -248,6 +266,7 @@ async function request<T>(
   }
 }
 
+
 const qs = (params: Record<string, string | number | undefined>) => {
   const usp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -260,21 +279,24 @@ const qs = (params: Record<string, string | number | undefined>) => {
 // ---------- 4. Endpoints del Sistema ----------
 
 // --- Autenticación ---
+// NOTE: `password` is sent over HTTPS and hashed server-side (bcrypt/argon2).
+// Client-side hashing alone provides no real security if transport is intercepted.
 export async function loginUser(
   username: string,
-  password_hash: string,
+  password: string,
 ): Promise<LoginResponse> {
   if (MOCK) {
     await new Promise((r) => setTimeout(r, 350));
-    if (!username || !password_hash) throw new ApiError(401, "Credenciales inválidas");
+    if (!username || !password) throw new ApiError(401, "Credenciales inválidas");
     const privilegios: Role = username.toLowerCase().includes("admin") ? "Admin" : "Auditor";
     return { username, privilegios, token: "mock-token" };
   }
   return request<LoginResponse>("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ username, password_hash }),
+    body: JSON.stringify({ username, password }),
   });
 }
+
 
 // --- Consultas Analíticas (Dashboard) ---
 export const getLeaderboard = () =>
