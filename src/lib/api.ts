@@ -340,16 +340,27 @@ export const crearEquipo = (
     MOCK ? ({ ...datosEquipo, id_equipo: `E${Date.now().toString().slice(-3)}` } as Team) : undefined,
   );
 
-export const crearJugador = (
-  datosJugador: Omit<Player, "id_player">,
-  usernameLogin: string,
-) =>
-  request<Player>(
-    `/jugadores${qs({ username_login: usernameLogin })}`,
-    { method: "POST", body: JSON.stringify(datosJugador) },
-    MOCK ? ({ ...datosJugador, id_player: `J${Date.now().toString().slice(-3)}` } as Player) : undefined,
-  );
+// ✅ CORRECCIÓN: Petición transaccional real al backend
+export const crearJugador = async (jugador: { nombre: string; pais: string; id_equipo: string }) => {
+  const response = await fetch("http://localhost:8000/jugadores", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      nombre: jugador.nombre,
+      pais: jugador.pais,
+      id_equipo: jugador.id_equipo
+    }),
+  });
 
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.detail || "Error al insertar jugador en Postgres");
+  }
+
+  return response.json();
+};
 export const crearTorneo = (
   datosTorneo: Omit<Tournament, "id_torneo">,
   usernameLogin: string,

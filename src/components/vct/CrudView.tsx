@@ -20,28 +20,54 @@ interface Props<T> {
   columns: Column<T>[];
   formFields: FieldDef[];
   entityLabel: string;
+  // 🚀 Nuevas props para inyectar las peticiones transaccionales reales desde la vista
+  onSave?: (vals: Record<string, any>, isEditing: boolean) => Promise<void>;
+  onDelete?: (row: T) => Promise<void>;
 }
 
 export function CrudView<T>({
-  title, subtitle, data, isLoading, idKey, columns, formFields, entityLabel,
+  title, subtitle, data, isLoading, idKey, columns, formFields, entityLabel, onSave, onDelete,
 }: Props<T>) {
   const { isAdmin } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const openCreate = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (row: T) => { setEditing(row); setModalOpen(true); };
 
-  const handleSubmit = (vals: Record<string, string | number>) => {
-    // TODO: connect to POST/PUT endpoints
-    toast.success(`${entityLabel} ${editing ? "actualizado" : "creado"} (mock)`, {
-      description: JSON.stringify(vals),
-    });
-    setModalOpen(false);
+  const handleSubmit = async (vals: Record<string, string | number>) => {
+    // Si la vista inyectó la función de guardado real (FastAPI)
+    if (onSave) {
+      try {
+        setSubmitting(true);
+        await onSave(vals, !!editing);
+        setModalOpen(false);
+      } catch (error: any) {
+        console.error("❌ Error en operación:", error);
+        toast.error(error.message || "Error al sincronizar con el backend");
+      } finally {
+        setSubmitting(false);
+      }
+    } else {
+      // Residuo de contingencia por si una vista no ha sido mapeada aún
+      toast.warning(`${entityLabel} guardado sin persistencia real (Falta prop onSave)`);
+      setModalOpen(false);
+    }
   };
 
-  const handleDelete = (row: T) => {
-    toast.success(`${entityLabel} eliminado (mock)`, { description: String(row[idKey]) });
+  const handleDelete = async (row: T) => {
+    if (onDelete) {
+      try {
+        if (confirm(`¿Estás seguro de eliminar este registro de ${entityLabel}?`)) {
+          await onDelete(row);
+        }
+      } catch (error: any) {
+        toast.error(error.message || "No se pudo eliminar el registro");
+      }
+    } else {
+      toast.info(`${entityLabel} eliminado (mock preliminar)`, { description: String(row[idKey]) });
+    }
   };
 
   return (
@@ -89,35 +115,39 @@ export function CrudView<T>({
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={columns.length + (isAdmin ? 1 : 0)} className="p-8 text-center text-sm text-muted-foreground">Cargando…</td></tr>
-              ) : data?.map((row) => (
-                <tr key={String(row[idKey])} className="border-t border-border/60 transition-colors hover:bg-secondary/30">
-                  {columns.map((c) => (
-                    <td key={String(c.key)} className={`px-4 py-3 text-sm ${c.className ?? ""}`}>
-                      {c.render ? c.render(row) : String(row[c.key] ?? "")}
-                    </td>
-                  ))}
-                  {isAdmin && (
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex gap-1">
-                        <button
-                          onClick={() => openEdit(row)}
-                          className="rounded p-1.5 text-muted-foreground hover:bg-accent/15 hover:text-accent"
-                          title="Editar"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(row)}
-                          className="rounded p-1.5 text-muted-foreground hover:bg-primary/15 hover:text-primary"
-                          title="Eliminar"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
+              ) : data?.length === 0 ? (
+                <tr><td colSpan={columns.length + (isAdmin ? 1 : 0)} className="p-8 text-center text-sm text-muted-foreground">No hay registros cargados.</td></tr>
+              ) : (
+                data?.map((row) => (
+                  <tr key={String(row[idKey])} className="border-t border-border/60 transition-colors hover:bg-secondary/30">
+                    {columns.map((c) => (
+                      <td key={String(c.key)} className={`px-4 py-3 text-sm ${c.className ?? ""}`}>
+                        {c.render ? c.render(row) : String(row[c.key] ?? "")}
+                      </td>
+                    ))}
+                    {isAdmin && (
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1">
+                          <button
+                            onClick={() => openEdit(row)}
+                            className="rounded p-1.5 text-muted-foreground hover:bg-accent/15 hover:text-accent"
+                            title="Editar"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(row)}
+                            className="rounded p-1.5 text-muted-foreground hover:bg-primary/15 hover:text-primary"
+                            title="Eliminar"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
