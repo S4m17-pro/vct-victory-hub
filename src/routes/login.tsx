@@ -90,7 +90,11 @@ function LoginPage() {
             {loading ? "Entrando..." : "Iniciar sesión"}
           </button>
 
+          <p className="pt-2 text-center text-xs text-muted-foreground">
+            Tip demo: usa <span className="text-accent">admin</span> para rol Admin o cualquier otro user para Auditor.
+          </p>
         </form>
+
       </div>
     </div>
   );
