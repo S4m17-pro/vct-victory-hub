@@ -1,7 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, type Player } from "@/lib/api";
+import {
+  api,
+  crearJugadorApi,
+  modificarJugadorApi,
+  eliminarJugadorApi,
+  type Player,
+} from "@/lib/api";
 import { CrudView } from "@/components/vct/CrudView";
 
 export const Route = createFileRoute("/_authenticated/players")({
@@ -23,7 +29,11 @@ function PlayersPage() {
       entityLabel="Jugador"
       columns={[
         { key: "id_player", label: "ID", className: "font-stat text-muted-foreground" },
-        { key: "nickname", label: "Nickname", render: (r) => <span className="font-semibold">{r.nickname}</span> },
+        {
+          key: "nickname",
+          label: "Nickname",
+          render: (r) => <span className="font-semibold">{r.nickname}</span>,
+        },
         { key: "nombre", label: "Nombre" },
         { key: "pais", label: "País" },
         {
@@ -41,48 +51,34 @@ function PlayersPage() {
           name: "id_equipo",
           label: "Equipo",
           type: "select",
-          options: teams?.map((t) => ({ value: t.id_equipo, label: `${t.nombre} (${t.id_equipo})` })) ?? [],
+          options:
+            teams?.map((t) => ({ value: t.id_equipo, label: `${t.nombre} (${t.id_equipo})` })) ??
+            [],
         },
       ]}
       onSave={async (vals, isEditing) => {
         if (isEditing) {
-          const id = vals.id_player || vals.Id_Player || vals.id;
-          const response = await fetch(`http://localhost:8000/jugadores/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              Id_Player: vals.nickname || vals.id_player || vals.Id_Player || vals.id,
-              Nombre: vals.nombre || vals.Nombre,
-              Pais: vals.pais || vals.Pais,
-              Agente: vals.agente || vals.Agente,
-              Id_Equipo: vals.id_equipo || vals.Id_Equipo,
-            }),
+          const id = vals.id_player as string;
+          await modificarJugadorApi(id, {
+            nombre: (vals.nombre as string) || (vals.nickname as string),
+            pais: vals.pais as string,
+            agente: vals.agente as string,
+            id_equipo: vals.id_equipo as string,
           });
-          if (!response.ok) throw new Error("Error al modificar jugador");
           toast.success("Jugador modificado correctamente");
         } else {
-          const response = await fetch("http://localhost:8000/jugadores", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              Id_Player: vals.nickname || vals.id_player || vals.Id_Player || vals.id,
-              Nombre: vals.nombre || vals.Nombre,
-              Pais: vals.pais || vals.Pais,
-              Agente: vals.agente || vals.Agente,
-              Id_Equipo: vals.id_equipo || vals.Id_Equipo,
-            }),
+          await crearJugadorApi({
+            nombre: (vals.nickname as string) || (vals.nombre as string),
+            pais: vals.pais as string,
+            agente: vals.agente as string,
+            id_equipo: vals.id_equipo as string,
           });
-          if (!response.ok) throw new Error("Error al insertar jugador en PostgreSQL");
-          toast.success("Jugador creado en PostgreSQL");
+          toast.success("Jugador creado correctamente");
         }
         await queryClient.invalidateQueries({ queryKey: ["players"] });
       }}
       onDelete={async (row) => {
-        const id = row.id_player || row.Id_Player || row.id;
-        const response = await fetch(`http://localhost:8000/jugadores/${id}`, {
-          method: "DELETE",
-        });
-        if (!response.ok) throw new Error("Error al eliminar jugador");
+        await eliminarJugadorApi(row.id_player);
         toast.success("Jugador eliminado correctamente");
         await queryClient.invalidateQueries({ queryKey: ["players"] });
       }}

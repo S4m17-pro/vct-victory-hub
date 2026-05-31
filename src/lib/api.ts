@@ -187,7 +187,7 @@ const mockPartidasRecuento: PartidaRecuento[] = [
     score_equipo_1: 13,
     score_equipo_2: 10,
     duracion: "00:46:15",
-    fecha: "2026-05-24"
+    fecha: "2026-05-24",
   },
   {
     id_partida: "P02",
@@ -200,8 +200,8 @@ const mockPartidasRecuento: PartidaRecuento[] = [
     score_equipo_1: 13,
     score_equipo_2: 7,
     duracion: "00:41:02",
-    fecha: "2026-05-25"
-  }
+    fecha: "2026-05-25",
+  },
 ];
 
 // ---------- 3. Núcleo de Peticiones HTTP ----------
@@ -225,11 +225,7 @@ function getAuthToken(): string | null {
   }
 }
 
-async function request<T>(
-  path: string,
-  init: RequestInit = {},
-  mockValue?: T,
-): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, mockValue?: T): Promise<T> {
   if (MOCK && mockValue !== undefined) {
     await new Promise((r) => setTimeout(r, 200));
     return mockValue;
@@ -249,6 +245,11 @@ async function request<T>(
       toast.error("Acción rechazada: Tu usuario no posee permisos de modificación");
       throw new ApiError(403, "Forbidden");
     }
+    if (res.status === 401) {
+      localStorage.removeItem("vct.auth.user");
+      window.location.href = "/login";
+      throw new ApiError(401, "Token expirado o inválido");
+    }
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       throw new ApiError(res.status, text || `${init.method ?? "GET"} ${path} → ${res.status}`);
@@ -262,7 +263,6 @@ async function request<T>(
   }
 }
 
-
 const qs = (params: Record<string, string | number | undefined>) => {
   const usp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -275,10 +275,7 @@ const qs = (params: Record<string, string | number | undefined>) => {
 // ---------- 4. Endpoints del Sistema ----------
 
 // --- Autenticación ---
-export async function loginUser(
-  username: string,
-  password_hash: string,
-): Promise<LoginResponse> {
+export async function loginUser(username: string, password_hash: string): Promise<LoginResponse> {
   if (MOCK) {
     await new Promise((r) => setTimeout(r, 350));
     if (!username || !password_hash) throw new ApiError(401, "Credenciales inválidas");
@@ -291,17 +288,22 @@ export async function loginUser(
   });
 }
 
-
-
 // --- Consultas Analíticas (Dashboard) ---
 export const getLeaderboard = () =>
   request<LeaderboardRow[]>("/analytics/leaderboard", { method: "GET" }, mockLeaderboard);
 
 export const getTeamMapStats = (id_equipo: string) =>
-  request<MapStat[]>(
+  request<any[]>(
     `/analytics/equipos/${id_equipo}/map-stats`,
     { method: "GET" },
     mockMapStatsByTeam[id_equipo] ?? [],
+  ).then((rows) =>
+    rows.map((r) => ({
+      map: r.mapa,
+      played: r.jugadas,
+      wins: r.victorias,
+      winrate: r.winrate,
+    })),
   );
 
 export const getWeaponStats = (id_player: string) =>
@@ -316,86 +318,106 @@ export const getAgentPickRates = () =>
 
 // --- Catálogos Auxiliares (CRUDs Básicos) ---
 export const getPlayers = () =>
-  request<Player[]>("/jugadores", { method: "GET" }, mockPlayers).then(players =>
-    players.map(p => ({
+  request<Player[]>("/jugadores", { method: "GET" }, mockPlayers).then((players) =>
+    players.map((p) => ({
       ...p,
-      nickname: p.nickname || p.nombre
-    }))
+      nickname: p.nickname || p.nombre,
+    })),
   );
 
-export const getTeams = () =>
-  request<Team[]>("/equipos", { method: "GET" }, mockTeams);
+export const getTeams = () => request<Team[]>("/equipos", { method: "GET" }, mockTeams);
 
 export const getTournaments = () =>
   request<Tournament[]>("/torneos", { method: "GET" }, mockTournaments);
 
 // --- Operaciones de Escritura ---
-export const crearEquipo = (
-  datosEquipo: Omit<Team, "id_equipo">,
-  usernameLogin: string,
-) =>
-  request<Team>(
-    `/equipos${qs({ username_login: usernameLogin })}`,
-    { method: "POST", body: JSON.stringify(datosEquipo) },
-    MOCK ? ({ ...datosEquipo, id_equipo: `E${Date.now().toString().slice(-3)}` } as Team) : undefined,
+
+// --- Jugadores CRUD ---
+export const crearJugadorApi = (jugador: {
+  nombre: string;
+  pais?: string;
+  agente?: string;
+  id_equipo?: string;
+}) =>
+  request<{ id_player: string; nombre: string; pais: string; agente: string; id_equipo: string }>(
+    "/jugadores",
+    { method: "POST", body: JSON.stringify(jugador) },
   );
 
-// ✅ CORRECCIÓN: Petición transaccional real al backend
-export const crearJugador = async (jugador: { nombre: string; pais: string; id_equipo: string }) => {
-  const response = await fetch("http://localhost:8000/jugadores", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      nombre: jugador.nombre,
-      pais: jugador.pais,
-      id_equipo: jugador.id_equipo
-    }),
+export const modificarJugadorApi = (
+  id_player: string,
+  datos: { nombre?: string; pais?: string; agente?: string; id_equipo?: string },
+) =>
+  request<{ message: string; jugador: unknown }>(`/jugadores/${id_player}`, {
+    method: "PUT",
+    body: JSON.stringify(datos),
   });
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.detail || "Error al insertar jugador en Postgres");
-  }
+export const eliminarJugadorApi = (id_player: string) =>
+  request<{ message: string }>(`/jugadores/${id_player}`, { method: "DELETE" });
 
-  return response.json();
-};
-export const crearTorneo = (
-  datosTorneo: Omit<Tournament, "id_torneo">,
-  usernameLogin: string,
-) =>
-  request<Tournament>(
-    `/torneos${qs({ username_login: usernameLogin })}`,
-    { method: "POST", body: JSON.stringify(datosTorneo) },
-    MOCK ? ({ ...datosTorneo, id_torneo: `T${Date.now().toString().slice(-3)}` } as Tournament) : undefined,
-  );
+// --- Equipos CRUD ---
+export const crearEquipoApi = (datos: { nombre_equipo: string; region?: string; coach?: string }) =>
+  request<{ status: string; message: string }>("/equipos", {
+    method: "POST",
+    body: JSON.stringify(datos),
+  });
 
-export const modificarJugador = (
-  id_player: string,
-  datosUpdate: Partial<Omit<Player, "id_player">>,
-  usernameLogin: string,
+export const modificarEquipoApi = (
+  id_equipo: string,
+  datos: { nombre_equipo?: string; region?: string; coach?: string },
 ) =>
-  request<Player>(
-    `/jugadores/${id_player}${qs({ username_login: usernameLogin })}`,
-    { method: "PUT", body: JSON.stringify(datosUpdate) },
-    MOCK ? ({ id_player, nombre: "", nickname: "", pais: "", id_equipo: "", ...datosUpdate } as Player) : undefined,
-  );
+  request<{ status: string; message: string }>(`/equipos/${id_equipo}`, {
+    method: "PUT",
+    body: JSON.stringify(datos),
+  });
+
+// --- Torneos CRUD ---
+export const crearTorneoApi = (datos: {
+  nombre_torneo: string;
+  region?: string;
+  fecha_inicio?: string;
+  fecha_fin?: string;
+  ubicacion?: string;
+  premio_total?: number;
+}) =>
+  request<{ message: string; id_torneo: string }>("/torneos", {
+    method: "POST",
+    body: JSON.stringify(datos),
+  });
+
+export const modificarTorneoApi = (
+  id_torneo: string,
+  datos: {
+    nombre_torneo?: string;
+    region?: string;
+    fecha_inicio?: string;
+    fecha_fin?: string;
+    ubicacion?: string;
+    premio_total?: number;
+  },
+) =>
+  request<{ message: string; torneo: unknown }>(`/torneos/${id_torneo}`, {
+    method: "PUT",
+    body: JSON.stringify(datos),
+  });
+
+export const eliminarTorneoApi = (id_torneo: string) =>
+  request<{ message: string }>(`/torneos/${id_torneo}`, { method: "DELETE" });
 
 // --- Transacciones Especiales de Partidas ---
 export const getRecuentoPartidas = (torneo?: string, fase?: number) =>
   request<PartidaRecuento[]>(
     `/analytics/partidas/recuento${qs({ torneo, fase })}`,
     { method: "GET" },
-    mockPartidasRecuento
+    mockPartidasRecuento,
   );
 
 export const crearPartida = (partida: PartidaCreate) =>
   request<unknown>("/partidas", {
     method: "POST",
     body: JSON.stringify(partida),
-  }, { status: "success", message: "Partida registrada en simulación" });
-
+  });
 
 // ---------- 5. Objetos de Compatibilidad y UI ----------
 export const api = {

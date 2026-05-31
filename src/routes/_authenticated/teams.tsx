@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, type Team } from "@/lib/api";
+import { api, crearEquipoApi, modificarEquipoApi, type Team } from "@/lib/api";
 import { CrudView } from "@/components/vct/CrudView";
 
 export const Route = createFileRoute("/_authenticated/teams")({
@@ -22,7 +22,11 @@ function TeamsPage() {
       entityLabel="Equipo"
       columns={[
         { key: "id_equipo", label: "ID", className: "font-stat text-muted-foreground" },
-        { key: "nombre", label: "Nombre", render: (r) => <span className="font-semibold">{r.nombre}</span> },
+        {
+          key: "nombre",
+          label: "Nombre",
+          render: (r) => <span className="font-semibold">{r.nombre}</span>,
+        },
         { key: "region", label: "Región" },
         { key: "coach", label: "Coach" },
       ]}
@@ -33,30 +37,20 @@ function TeamsPage() {
       ]}
       onSave={async (vals, isEditing) => {
         if (isEditing) {
-          const id = vals.id_equipo || vals.Id_Equipo || vals.id;
-          const response = await fetch(`http://localhost:8000/equipos/${id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              Nombre_Equipo: vals.nombre || vals.Nombre,
-              Region: vals.region || vals.Region,
-              Coach: vals.coach || vals.Coach,
-            }),
+          const id = vals.id_equipo as string;
+          await modificarEquipoApi(id, {
+            nombre_equipo: vals.nombre as string,
+            region: vals.region as string,
+            coach: vals.coach as string,
           });
-          if (!response.ok) throw new Error("Error al modificar equipo");
           toast.success("Equipo modificado correctamente");
         } else {
-          const response = await fetch("http://localhost:8000/equipos", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              Nombre_Equipo: vals.nombre || vals.Nombre,
-              Region: vals.region || vals.Region,
-              Coach: vals.coach || vals.Coach,
-            }),
+          await crearEquipoApi({
+            nombre_equipo: vals.nombre as string,
+            region: vals.region as string,
+            coach: vals.coach as string,
           });
-          if (!response.ok) throw new Error("Error al insertar equipo en PostgreSQL");
-          toast.success("Equipo creado en PostgreSQL");
+          toast.success("Equipo creado correctamente");
         }
         await queryClient.invalidateQueries({ queryKey: ["teams"] });
       }}
