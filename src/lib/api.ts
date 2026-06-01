@@ -214,9 +214,9 @@ export class ApiError extends Error {
 }
 
 function getAuthToken(): string | null {
-  if (typeof localStorage === "undefined") return null;
+  if (typeof sessionStorage === "undefined") return null;
   try {
-    const raw = localStorage.getItem("vct.auth.user");
+    const raw = sessionStorage.getItem("vct.auth.user");
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { token?: string };
     return parsed?.token ?? null;
@@ -246,7 +246,7 @@ async function request<T>(path: string, init: RequestInit = {}, mockValue?: T): 
       throw new ApiError(403, "Forbidden");
     }
     if (res.status === 401) {
-      localStorage.removeItem("vct.auth.user");
+      sessionStorage.removeItem("vct.auth.user");
       window.location.href = "/login";
       throw new ApiError(401, "Token expirado o inválido");
     }
